@@ -5,8 +5,10 @@ RUN npm ci
 COPY . .
 ARG VITE_API_URL=http://localhost:3006
 ARG VITE_PRODUCT_API_URL=http://localhost:3003
+ARG VITE_OTLP_URL=http://localhost:4318/v1/traces
 ENV VITE_API_URL=${VITE_API_URL}
 ENV VITE_PRODUCT_API_URL=${VITE_PRODUCT_API_URL}
+ENV VITE_OTLP_URL=${VITE_OTLP_URL}
 RUN npm run build
 
 FROM nginx:1.27-alpine

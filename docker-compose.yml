@@ -28,6 +28,9 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: "postgresql://${POSTGRES_USER:-appuser}:${POSTGRES_PASSWORD:-localpassword}@postgres:5432/${POSTGRES_DB:-microservices}"
+      OTEL_SERVICE_NAME: auth-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://signoz-ingester:4318"
+      NODE_OPTIONS: "--dns-result-order=ipv4first"
     ports:
       - "${AUTH_SERVICE_HOST_PORT:-3006}:3001"
     healthcheck:
@@ -40,6 +43,7 @@ services:
         condition: service_healthy
     networks:
       - nexacommerce
+      - signoz-network
 
   product-service:
     build:
@@ -52,6 +56,9 @@ services:
       PRODUCT_SERVICE_PORT: 3003
       DATABASE_URL: "postgresql://${POSTGRES_USER:-appuser}:${POSTGRES_PASSWORD:-localpassword}@postgres:5432/${POSTGRES_DB:-microservices}"
       JWT_SECRET: ${JWT_SECRET:-change-me-later}
+      OTEL_SERVICE_NAME: product-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://signoz-ingester:4318"
+      NODE_OPTIONS: "--dns-result-order=ipv4first"
     ports:
       - "${PRODUCT_SERVICE_HOST_PORT:-3003}:3003"
     healthcheck:
@@ -64,6 +71,7 @@ services:
         condition: service_healthy
     networks:
       - nexacommerce
+      - signoz-network
 
   frontend:
     build:
@@ -72,6 +80,7 @@ services:
       args:
         VITE_API_URL: "${AUTH_SERVICE_URL:-http://localhost:3006}"
         VITE_PRODUCT_API_URL: "${PRODUCT_SERVICE_URL:-http://localhost:3003}"
+        VITE_OTLP_URL: "${FRONTEND_OTLP_URL:-http://localhost:4318/v1/traces}"
     container_name: ms_frontend
     restart: unless-stopped
     ports:
@@ -95,3 +104,5 @@ volumes:
 networks:
   nexacommerce:
     driver: bridge
+  signoz-network:
+    external: true

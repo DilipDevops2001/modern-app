@@ -1,0 +1,6 @@
+foundry.tar.gz
+foundry_windows_amd64/
+foundry_linux_*/
+foundry_darwin_*/
+pours/
+casting.yaml.lock

@@ -1,0 +1,16 @@
+apiVersion: v1alpha1
+kind: Installation
+metadata:
+  name: signoz
+spec:
+  deployment:
+    flavor: compose
+    mode: docker
+  patches:
+    - target: "deployment\\compose.yaml"
+      operations:
+        - op: replace
+          path: /services/signoz-signoz-0/ports/0
+          value: "8085:8080"
+        - op: remove
+          path: /services/ingester/deploy

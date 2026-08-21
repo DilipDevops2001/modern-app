@@ -33,6 +33,12 @@ if ($LASTEXITCODE -ne 0) {
     Fail "Docker does not appear to be running. Start Docker Desktop and try again."
 }
 
+$signozNetwork = docker network ls --filter "name=^signoz-network$" --format "{{.Name}}"
+if (-not $signozNetwork) {
+    Write-Host "Note: 'signoz-network' not found. Traces won't be exported until SigNoz is running." -ForegroundColor Yellow
+    Write-Host "      Start it first with: infrastructure/signoz/start-signoz.ps1" -ForegroundColor Yellow
+}
+
 # 2. Install root deps (used by infrastructure/database/seed.js)
 Write-Step "Installing root dependencies (for DB seed script)"
 if (-not (Test-Path ".\node_modules")) {
@@ -82,6 +88,7 @@ Write-Host ""
 Write-Host "Frontend:          http://localhost:5173" -ForegroundColor Green
 Write-Host "Auth service:      http://localhost:3006" -ForegroundColor Green
 Write-Host "Product service:   http://localhost:3003" -ForegroundColor Green
+Write-Host "SigNoz UI:         http://localhost:8085 (start separately: see infrastructure/signoz)" -ForegroundColor Green
 Write-Host ""
 Write-Host "Tail logs with:    docker compose logs -f"
 Write-Host "Stop everything:   docker compose down"
