@@ -1,0 +1,3 @@
+Frontend is deployed as {{ include "service.fullname" . }}.
+
+Expose it through an Ingress by setting ingress.enabled=true and providing ingress.hosts.

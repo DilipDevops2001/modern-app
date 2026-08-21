@@ -1,0 +1,11 @@
+replicaCount: 2
+image:
+  repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/nexacommerce/frontend
+  tag: "sha-staging"
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4

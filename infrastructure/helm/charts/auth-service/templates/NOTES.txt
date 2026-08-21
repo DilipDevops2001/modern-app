@@ -1,0 +1,6 @@
+Auth Service is deployed as {{ include "service.fullname" . }}.
+
+Internal service endpoint:
+  http://{{ include "service.fullname" . }}:{{ .Values.service.port }}
+
+Use immutable image tags and an external Secret for JWT_SECRET and DATABASE_URL in staging/prod.

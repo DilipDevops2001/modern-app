@@ -1,0 +1,4 @@
+Product Service is deployed as {{ include "service.fullname" . }}.
+
+Internal service endpoint:
+  http://{{ include "service.fullname" . }}:{{ .Values.service.port }}

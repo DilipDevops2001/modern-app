@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: ms_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-microservices}
+    ports:
+    - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-appuser}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nexacommerce
+
+  auth-service:
+    build:
+      context: ./backend/auth-service
+      dockerfile: Dockerfile
+    container_name: auth_service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-appuser}:${POSTGRES_PASSWORD:-localpassword}@postgres:5432/${POSTGRES_DB:-microservices}"
+    ports:
+      - "${AUTH_SERVICE_HOST_PORT:-3006}:3001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - nexacommerce
+
+  product-service:
+    build:
+      context: ./backend/product-service
+      dockerfile: Dockerfile
+    container_name: product_service
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PRODUCT_SERVICE_PORT: 3003
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-appuser}:${POSTGRES_PASSWORD:-localpassword}@postgres:5432/${POSTGRES_DB:-microservices}"
+      JWT_SECRET: ${JWT_SECRET:-change-me-later}
+    ports:
+      - "${PRODUCT_SERVICE_HOST_PORT:-3003}:3003"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3003/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - nexacommerce
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: "${AUTH_SERVICE_URL:-http://localhost:3006}"
+        VITE_PRODUCT_API_URL: "${PRODUCT_SERVICE_URL:-http://localhost:3003}"
+    container_name: ms_frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_HOST_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+    networks:
+      - nexacommerce
+
+volumes:
+  pgdata:
+
+networks:
+  nexacommerce:
+    driver: bridge

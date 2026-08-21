@@ -1,0 +1,72 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: nexacommerce
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - environment: dev
+                  namespace: nexacommerce-dev
+                - environment: staging
+                  namespace: nexacommerce-staging
+                - environment: prod
+                  namespace: nexacommerce-prod
+          - list:
+              elements:
+                - service: auth-service
+                  chart: auth-service
+                - service: product-service
+                  chart: product-service
+                - service: frontend
+                  chart: frontend
+  template:
+    metadata:
+      name: 'nexacommerce-{{.environment}}-{{.service}}'
+      labels:
+        app.kubernetes.io/part-of: nexacommerce
+        app.kubernetes.io/environment: '{{.environment}}'
+    spec:
+      project: nexacommerce
+      source:
+        repoURL: https://github.com/REPLACE_ORG/REPLACE_INFRA_REPO.git
+        targetRevision: main
+        path: infrastructure/helm/charts/{{.chart}}
+        helm:
+          valueFiles:
+            - '../../environments/{{.environment}}/{{.service}}-values.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: nexacommerce
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/REPLACE_ORG/REPLACE_INFRA_REPO.git
+  destinations:
+    - namespace: nexacommerce-dev
+      server: https://kubernetes.default.svc
+    - namespace: nexacommerce-staging
+      server: https://kubernetes.default.svc
+    - namespace: nexacommerce-prod
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'
